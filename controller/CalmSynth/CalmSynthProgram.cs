@@ -501,6 +501,16 @@ public static class CalmSynthProgram
             return tree;
         }
 
+        /// <summary>The host's parameter the cursor of an instance's own
+        /// tree is on, by name; null on a line that has none, or with no
+        /// tree shown.</summary>
+        internal string? Parameter(string instance) =>
+            _instances.FirstOrDefault(i => i.Instance == instance)?.View.ParameterAtCursor;
+
+        /// <summary>Whether the player is in one of an instance's trees.</summary>
+        internal bool Focused(string instance) =>
+            _instances.FirstOrDefault(i => i.Instance == instance)?.Views.Any(view => view.Tree is { IsFocused: true }) == true;
+
         /// <summary>Takes an instance's trees away; the instance stays
         /// connected, and its patch is kept.</summary>
         internal void Hide(string instance)

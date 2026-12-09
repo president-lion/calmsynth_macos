@@ -376,6 +376,26 @@ internal sealed partial class PatchView(
         _tree = null;
     }
 
+    /// <summary>The host's parameter for the line the cursor is on, by the
+    /// name the plugin gives it, "ladder1 cutoff": an input in use that
+    /// is not for sound and is not inside a flow, which is what the
+    /// plugin gives a slot of its host's parameters to (docs/plugin/
+    /// clap.md, section 4.3). Null on any other line. For a program that
+    /// has the controller built in and automates what the cursor is on.</summary>
+    public string? ParameterAtCursor
+    {
+        get
+        {
+            if (Cursor is not { Part: Part.Input } node || _patch is null)
+                return null;
+            var module = _patch.Modules.FirstOrDefault(m => m.Id == node.Module);
+            if (module is null || module.Flow is not null || node.Port >= module.Inputs.Count)
+                return null;
+            var input = module.Inputs[(int)node.Port];
+            return input.Audio || !input.Used ? null : $"{module.Name} {input.Name}";
+        }
+    }
+
     /// <summary>The line the cursor was on when the tree was last taken
     /// away, for <see cref="MoveTree"/> to put it back on.</summary>
     private string? _leftOn;

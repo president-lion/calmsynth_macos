@@ -9,7 +9,7 @@ The program's build references controller/CalmSynth/Lightspeed.CalmSynth.csproj 
 The copy is loaded in the program's own load context, apart from the controller proper's. Nothing is shared between them at run time:
 
 * It listens on a socket of its own, which the program names. Its instances are told of it, and each told what to call itself, by the environment (docs/plugin/clap.md, section 8): `EmbeddedController.Expect(name)` just before each instance is made. No instance of the program's reaches the controller proper, so none is listed there or reached by the command line's `--live`, and none of a host's, such as REAPER's, reaches the program.
-* Its settings are a document of the program's, under a key the program gives: the shell keeps one object for each key, and the controller proper's is of its own assembly's type. So the folders and choices set in the controller are set again here.
+* Its settings are a document of the program's, under a key the program gives: the shell keeps one object for each key, and the controller proper's is of its own assembly's type. So the folders and choices set in the controller are set again here. The shell drops a program's own settings document when it reloads the program, and not this one, whose key it does not know: the built-in controller drops it itself when the program's instance closes, and drops and reads again one it finds left by an assembly since replaced. Without that, a new version of the program fails to start, on a cast from the old assembly's type to its own.
 * It serves no clients.
 
 ## 2. Where the trees are

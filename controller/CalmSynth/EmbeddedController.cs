@@ -42,9 +42,16 @@ public sealed class EmbeddedController
         SocketPath = socketPath;
         _instance = new CalmSynthProgram.Instance(
             context, new Link(socketPath), index, clients: null, Srui.Audio.Sound.Decode, embedded: true,
-            settings: () => context.Shell.Settings.Get(settingsKey, CalmSynthJsonContext.Default.CalmSynthSettings));
+            settings: () => Settings(context.Shell, settingsKey));
         context.Hosted.Closed += () =>
         {
+            // The shell drops a program's own settings document when the
+            // program is reloaded; this one is the program's too, under a
+            // key the shell does not know to drop, and is dropped here. Left
+            // in the shell's cache it would be an object of this assembly
+            // handed to the next one, which cannot use it, and would keep
+            // this assembly from being unloaded.
+            context.Shell.Settings.Evict(settingsKey);
             try
             {
                 File.Delete(socketPath);
@@ -53,6 +60,23 @@ public sealed class EmbeddedController
             {
             }
         };
+    }
+
+    /// <summary>The settings document. One left in the shell's cache by an
+    /// assembly since replaced, as after a crash that skipped the
+    /// closing, is of that assembly's type and cannot be cast to this
+    /// one's: it is dropped, which writes it out, and read again.</summary>
+    private static CalmSynthSettings Settings(Shell shell, string key)
+    {
+        try
+        {
+            return shell.Settings.Get(key, CalmSynthJsonContext.Default.CalmSynthSettings);
+        }
+        catch (InvalidCastException)
+        {
+            shell.Settings.Evict(key);
+            return shell.Settings.Get(key, CalmSynthJsonContext.Default.CalmSynthSettings);
+        }
     }
 
     /// <summary>The plugin that travels with this assembly, which is the
@@ -86,6 +110,16 @@ public sealed class EmbeddedController
 
     /// <summary>Takes the instance's tree away; it stays connected.</summary>
     public void Hide(string instance) => _instance.Hide(instance);
+
+    /// <summary>The name of the host's parameter the cursor of the
+    /// instance's tree is on, as the plugin names it to its host,
+    /// "ladder1 cutoff"; null on a line that is not one a host can set.
+    /// A program finds the parameter among the plugin's by this name,
+    /// to automate what the player is on.</summary>
+    public string? Parameter(string instance) => _instance.Parameter(instance);
+
+    /// <summary>Whether the player is in one of the instance's trees.</summary>
+    public bool Focused(string instance) => _instance.Focused(instance);
 
     /// <summary>What last went wrong with listening, if anything.</summary>
     public string? Trouble => _instance.Trouble;
