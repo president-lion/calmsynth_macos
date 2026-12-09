@@ -87,7 +87,8 @@ public sealed class EmbeddedController
         {
             var folder = Path.GetDirectoryName(typeof(EmbeddedController).Assembly.Location) ?? "";
             var plugin = Path.Combine(folder, "clap", "CalmSynth.clap");
-            return File.Exists(plugin) ? plugin : null;
+            // A file on Windows; on the Mac a bundle, which is a folder.
+            return File.Exists(plugin) || Directory.Exists(plugin) ? plugin : null;
         }
     }
 
@@ -96,9 +97,25 @@ public sealed class EmbeddedController
     /// both as it is made and first activated.</summary>
     public void Expect(string instance)
     {
-        Environment.SetEnvironmentVariable(SocketVariable, SocketPath);
-        Environment.SetEnvironmentVariable(InstanceVariable, instance);
+        SetForThePlugin(SocketVariable, SocketPath);
+        SetForThePlugin(InstanceVariable, instance);
     }
+
+    /// <summary>Sets a variable where the plugin, native code in this
+    /// process, reads it. On Windows .NET sets the process's own
+    /// environment; elsewhere it keeps a copy of its own that native code
+    /// never sees, so libc's is set too (found on the Mac, 8 December
+    /// 2026: Music Editor's instances connected to the standalone
+    /// controller instead).</summary>
+    private static void SetForThePlugin(string name, string value)
+    {
+        Environment.SetEnvironmentVariable(name, value);
+        if (!OperatingSystem.IsWindows())
+            setenv(name, value, 1);
+    }
+
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    private static extern int setenv(string name, string value, int overwrite);
 
     /// <summary>Whether an instance of that name has connected.</summary>
     public bool Has(string instance) => _instance.Has(instance);
