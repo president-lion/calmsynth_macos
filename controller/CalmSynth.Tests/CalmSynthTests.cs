@@ -1802,7 +1802,7 @@ public sealed partial class PatchTreeTests
         Assert.Equal(new Insert(new Before(9, 0), "wavetable"), Assert.Single(link.Sent));
     }
 
-    private const string OtherPatch = @"C:\Patches\Other.calmsynth";
+    private static readonly string OtherPatch = TestPaths.Native(@"C:\Patches\Other.calmsynth");
 
     /// <summary>A patch read from a file to choose from: the usual patch,
     /// lfo 1 into osc 1's pitch, osc 1 into gain 1 into the voice sum.</summary>

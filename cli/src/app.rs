@@ -1297,8 +1297,8 @@ fn import_dx7(file: &Path, out: &Path, force: bool) -> Result<(), String> {
 /// Where the DX7 flow is written for imports to insert: %LOCALAPPDATA%\CalmSynth\flows\DX7.calmflow,
 /// written again only where it differs from the one this CalmSynth carries.
 pub fn dx7_flow_file() -> Result<PathBuf, String> {
-    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    let folder = base.join("CalmSynth").join("flows");
+    let base = calmsynth_protocol::data_folder().unwrap_or_else(|| std::env::temp_dir().join("CalmSynth"));
+    let folder = base.join("flows");
     let path = folder.join("DX7.calmflow");
     if std::fs::read_to_string(&path).ok().as_deref() != Some(calmsynth_dx7::import::FLOW) {
         std::fs::create_dir_all(&folder).map_err(|error| format!("could not make {}: {error}", folder.display()))?;

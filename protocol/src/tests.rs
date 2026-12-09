@@ -1161,3 +1161,14 @@ fn a_frame_too_long_is_refused() {
     frames.push(&((MOST_FRAME as u32) + 1).to_le_bytes());
     assert!(matches!(frames.next::<FromPlugin>(), Some(Err(FrameError::TooLong(_)))));
 }
+
+#[test]
+#[cfg(target_os = "macos")]
+fn on_the_mac_the_data_folder_is_where_dotnet_puts_local_application_data() {
+    // The controller's sockets are in .NET's LocalApplicationData, which on the Mac is
+    // ~/Library/Application Support; the plugin and the command line must find them there.
+    let home = std::env::var_os("HOME").unwrap();
+    let expected = std::path::Path::new(&home).join("Library").join("Application Support").join("CalmSynth");
+    assert_eq!(crate::data_folder(), Some(expected.clone()));
+    assert_eq!(crate::socket_path(), Some(expected.join("controller.sock")));
+}

@@ -30,11 +30,37 @@ pub enum ResampleNormalize {
 /// stereo at 48 kHz in base64.
 pub const MOST_FRAME: usize = 256 * 1024 * 1024;
 
-/// Where the controller listens: `%LOCALAPPDATA%\\CalmSynth\\controller.sock`, or nothing where
-/// there is no local application data to put it in.
+/// The sockets the plugin, the controller and the command line talk over: Windows' own on
+/// Windows, the standard library's elsewhere.
+pub mod socket {
+    #[cfg(unix)]
+    pub use std::os::unix::net::{UnixListener, UnixStream};
+    #[cfg(windows)]
+    pub use uds_windows::{UnixListener, UnixStream};
+}
+
+/// CalmSynth's folder in the user's local application data: `%LOCALAPPDATA%\\CalmSynth` on
+/// Windows, `~/Library/Application Support/CalmSynth` on the Mac (where .NET's
+/// LocalApplicationData puts the controller's), and `$XDG_DATA_HOME/CalmSynth` or
+/// `~/.local/share/CalmSynth` elsewhere; nothing where there is no such folder.
+pub fn data_folder() -> Option<std::path::PathBuf> {
+    let base: std::path::PathBuf = if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA")?.into()
+    } else if cfg!(target_os = "macos") {
+        std::path::Path::new(&std::env::var_os("HOME")?).join("Library").join("Application Support")
+    } else {
+        match std::env::var_os("XDG_DATA_HOME") {
+            Some(data) if !data.is_empty() => data.into(),
+            _ => std::path::Path::new(&std::env::var_os("HOME")?).join(".local").join("share"),
+        }
+    };
+    Some(base.join("CalmSynth"))
+}
+
+/// Where the controller listens: `controller.sock` in the data folder (`data_folder`), or
+/// nothing where there is no local application data to put it in.
 pub fn socket_path() -> Option<std::path::PathBuf> {
-    let base = std::env::var_os("LOCALAPPDATA")?;
-    Some(std::path::Path::new(&base).join("CalmSynth").join("controller.sock"))
+    data_folder().map(|folder| folder.join("controller.sock"))
 }
 
 /// The player's init patch, what a new instance starts with and `initialize` loads:

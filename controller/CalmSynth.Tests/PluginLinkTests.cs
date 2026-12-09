@@ -14,6 +14,8 @@ public sealed class PluginLinkTests : IDisposable
 
     public void Dispose()
     {
+        if (!Directory.Exists(_dir))
+            return;
         // The junction first, alone, so the delete never walks through it.
         if (Directory.Exists(Link) && new DirectoryInfo(Link).LinkTarget is not null)
             Directory.Delete(Link);
@@ -33,6 +35,8 @@ public sealed class PluginLinkTests : IDisposable
     [Fact]
     public void TheLinkIsMadeAndFollowsAnUpdateAndARollback()
     {
+        if (!OperatingSystem.IsWindows())
+            return; // a junction is Windows\'; MacPluginsTests are the Mac\'s
         var first = Install("1.0.0", "first");
         var second = Install("1.1.0", "second");
 
@@ -49,6 +53,8 @@ public sealed class PluginLinkTests : IDisposable
     [Fact]
     public void AControllerOutsideTheProgramsFolderLeavesTheLinkAlone()
     {
+        if (!OperatingSystem.IsWindows())
+            return; // a junction is Windows\'; MacPluginsTests are the Mac\'s
         var build = Path.Combine(_dir, "bin");
         Directory.CreateDirectory(Path.Combine(build, PluginLink.FolderName));
         File.WriteAllText(Path.Combine(build, PluginLink.FolderName, PluginLink.FileName), "build");
@@ -60,6 +66,8 @@ public sealed class PluginLinkTests : IDisposable
     [Fact]
     public void AnInstallWithNoPluginLeavesTheLinkAlone()
     {
+        if (!OperatingSystem.IsWindows())
+            return; // a junction is Windows\'; MacPluginsTests are the Mac\'s
         var install = Path.Combine(Programs, "calmsynth", "1.0.0");
         Directory.CreateDirectory(install);
 
@@ -70,6 +78,8 @@ public sealed class PluginLinkTests : IDisposable
     [Fact]
     public void AFolderOfTheSameNameIsNotTouchedAndTheReasonIsSaid()
     {
+        if (!OperatingSystem.IsWindows())
+            return; // a junction is Windows\'; MacPluginsTests are the Mac\'s
         Directory.CreateDirectory(Link);
         File.WriteAllText(Path.Combine(Link, "mine.clap"), "the user's");
 

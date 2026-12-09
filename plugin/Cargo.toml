@@ -8,6 +8,10 @@ license.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+# Exports the entry as calmsynth_clap_entry rather than clap_entry, for mac/entry.c to wrap.
+wrapped = []
+
 [dependencies]
 calmsynth-dsp.workspace = true
 calmsynth-editing.workspace = true
@@ -17,7 +21,6 @@ calmsynth-patchfile.workspace = true
 calmsynth-protocol.workspace = true
 calmsynth-render.workspace = true
 rtrb = "0.4"
-uds_windows = "1.2"
 clack-plugin = { git = "https://github.com/prokopyl/clack", rev = "3f9b32dc47eeb5a500a9f589e84ee3eb20b44ae6" }
 clack-extensions = { git = "https://github.com/prokopyl/clack", rev = "3f9b32dc47eeb5a500a9f589e84ee3eb20b44ae6", features = ["clack-plugin", "audio-ports", "latency", "note-ports", "params", "state", "thread-pool", "track-info"] }
 serde = { version = "1", features = ["derive"] }

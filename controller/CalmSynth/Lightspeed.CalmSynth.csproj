@@ -66,13 +66,15 @@
        target, so the files cargo has only just made are seen. -->
   <PropertyGroup>
     <CalmSynthNatives>$(MSBuildThisFileDirectory)..\..\target\release\</CalmSynthNatives>
+    <CalmSynthBuild>$(MSBuildThisFileDirectory)..\..\build\</CalmSynthBuild>
+    <CalmSynthOnMac>$([MSBuild]::IsOSPlatform('OSX'))</CalmSynthOnMac>
   </PropertyGroup>
 
-  <Target Name="BuildCalmSynthNatives" BeforeTargets="BeforeBuild" Condition="'$(_IsPublishing)' == 'true'">
+  <Target Name="BuildCalmSynthNatives" BeforeTargets="BeforeBuild" Condition="'$(_IsPublishing)' == 'true' And '$(CalmSynthOnMac)' != 'true'">
     <Exec Command="cargo build --release -p calmsynth-plugin -p calmsynth-cli" WorkingDirectory="$(MSBuildThisFileDirectory)..\.." />
   </Target>
 
-  <Target Name="AddCalmSynthNatives" BeforeTargets="AssignTargetPaths">
+  <Target Name="AddCalmSynthNatives" BeforeTargets="AssignTargetPaths" Condition="'$(CalmSynthOnMac)' != 'true'">
     <Warning Condition="!Exists('$(CalmSynthNatives)calmsynth_plugin.dll') Or !Exists('$(CalmSynthNatives)calmsynth.exe')"
              Text="target\release has no plugin or command line to carry: run build-clap.ps1 and cargo build --release -p calmsynth-cli." />
     <ItemGroup>
@@ -80,6 +82,29 @@
             Link="clap\CalmSynth.clap" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <None Include="$(CalmSynthNatives)calmsynth.exe" Condition="Exists('$(CalmSynthNatives)calmsynth.exe')"
             Link="calmsynth.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The Mac's: build-mac.sh makes the plugin as three bundles in
+       build\ - CalmSynth.clap, .vst3 and .component - and the command
+       line as target\release\calmsynth. Each bundle goes in its own
+       folder, clap\, vst3\ and components\, which MacPlugins copies
+       into ~/Library/Audio/Plug-Ins. A publish runs build-mac.sh first. -->
+  <Target Name="BuildCalmSynthNativesOnMac" BeforeTargets="BeforeBuild" Condition="'$(_IsPublishing)' == 'true' And '$(CalmSynthOnMac)' == 'true'">
+    <Exec Command="./build-mac.sh" WorkingDirectory="$(MSBuildThisFileDirectory)..\.." />
+  </Target>
+
+  <Target Name="AddCalmSynthNativesOnMac" BeforeTargets="AssignTargetPaths" Condition="'$(CalmSynthOnMac)' == 'true'">
+    <Warning Condition="!Exists('$(CalmSynthBuild)CalmSynth.clap') Or !Exists('$(CalmSynthNatives)calmsynth')"
+             Text="build has no plugin, or target/release no command line, to carry: run build-mac.sh." />
+    <ItemGroup>
+      <_CalmSynthBundle Include="$(CalmSynthBuild)CalmSynth.clap\**" Folder="clap\CalmSynth.clap" />
+      <_CalmSynthBundle Include="$(CalmSynthBuild)CalmSynth.vst3\**" Folder="vst3\CalmSynth.vst3" />
+      <_CalmSynthBundle Include="$(CalmSynthBuild)CalmSynth.component\**" Folder="components\CalmSynth.component" />
+      <None Include="@(_CalmSynthBundle)" Link="%(_CalmSynthBundle.Folder)\%(_CalmSynthBundle.RecursiveDir)%(_CalmSynthBundle.Filename)%(_CalmSynthBundle.Extension)"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <None Include="$(CalmSynthNatives)calmsynth" Condition="Exists('$(CalmSynthNatives)calmsynth')"
+            Link="calmsynth" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 

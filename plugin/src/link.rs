@@ -12,7 +12,7 @@ use calmsynth_engine::{ModuleId, Reading};
 use calmsynth_patchfile::SavedPatch;
 use calmsynth_protocol::{self as protocol, Frames, FromController, FromPlugin};
 use clack_plugin::host::HostSharedHandle;
-use uds_windows::UnixStream;
+use calmsynth_protocol::socket::UnixStream;
 
 use crate::editing::Editing;
 use crate::params::Params;
@@ -646,7 +646,7 @@ mod tests {
 
     use calmsynth_engine::{EngineConfig, Planner};
     use calmsynth_protocol::{Command, Request};
-    use uds_windows::UnixListener;
+    use calmsynth_protocol::socket::UnixListener;
 
     use super::*;
 

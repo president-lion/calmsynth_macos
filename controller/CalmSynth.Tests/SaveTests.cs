@@ -210,5 +210,5 @@ public sealed class SaveTests
     [InlineData(@"C:\Patches\Brutal Drops SM.calmsynth", null, "Brutal Drops SM")]
     [InlineData(@"C:\Patches\SM.calmsynth", "SM", "SM")]
     public void ANameIsTheFilesWithoutTheTag(string path, string? tag, string name) =>
-        Assert.Equal(name, PatchView.NameOfFile(path, tag));
+        Assert.Equal(name, PatchView.NameOfFile(TestPaths.Native(path), tag));
 }

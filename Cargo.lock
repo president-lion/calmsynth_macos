@@ -125,7 +125,6 @@ dependencies = [
  "png",
  "serde",
  "serde_json",
- "uds_windows",
 ]
 
 [[package]]
@@ -207,7 +206,6 @@ dependencies = [
  "rtrb",
  "serde",
  "serde_json",
- "uds_windows",
 ]
 
 [[package]]
@@ -216,6 +214,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "uds_windows",
 ]
 
 [[package]]

@@ -305,7 +305,7 @@ impl Session for FileSession {
 /// An instance running in a host, reached through the controller's socket for clients. Each
 /// edit is a request, answered with the patch after it.
 pub struct LiveSession {
-    stream: uds_windows::UnixStream,
+    stream: calmsynth_protocol::socket::UnixStream,
     frames: calmsynth_protocol::Frames,
     pub connected: calmsynth_protocol::Connected,
     next: u64,
@@ -347,7 +347,7 @@ impl LiveSession {
     /// Every instance connected to the controller, and the connection that asked.
     #[allow(clippy::type_complexity)]
     pub fn instances()
-    -> Result<(uds_windows::UnixStream, calmsynth_protocol::Frames, Vec<calmsynth_protocol::Connected>), String> {
+    -> Result<(calmsynth_protocol::socket::UnixStream, calmsynth_protocol::Frames, Vec<calmsynth_protocol::Connected>), String> {
         let path = calmsynth_protocol::client_socket_path()
             .ok_or("there is no local application data to find the controller in")?;
         Self::instances_at(&path)
@@ -356,9 +356,9 @@ impl LiveSession {
     #[allow(clippy::type_complexity)]
     fn instances_at(
         path: &Path,
-    ) -> Result<(uds_windows::UnixStream, calmsynth_protocol::Frames, Vec<calmsynth_protocol::Connected>), String> {
+    ) -> Result<(calmsynth_protocol::socket::UnixStream, calmsynth_protocol::Frames, Vec<calmsynth_protocol::Connected>), String> {
         use calmsynth_protocol::{FromClient, PROTOCOL, ToClient};
-        let mut stream = uds_windows::UnixStream::connect(path).map_err(|_| {
+        let mut stream = calmsynth_protocol::socket::UnixStream::connect(path).map_err(|_| {
             "the controller is not listening; open CalmSynth in Lightspeed, or use --patch for a file".to_string()
         })?;
         stream.set_read_timeout(Some(std::time::Duration::from_secs(10))).map_err(|e| e.to_string())?;
@@ -372,13 +372,13 @@ impl LiveSession {
     }
 }
 
-fn send(stream: &mut uds_windows::UnixStream, message: &calmsynth_protocol::FromClient) -> Result<(), String> {
+fn send(stream: &mut calmsynth_protocol::socket::UnixStream, message: &calmsynth_protocol::FromClient) -> Result<(), String> {
     use std::io::Write;
     stream.write_all(&calmsynth_protocol::frame(message)).map_err(|error| format!("the controller went: {error}"))
 }
 
 fn receive(
-    stream: &mut uds_windows::UnixStream,
+    stream: &mut calmsynth_protocol::socket::UnixStream,
     frames: &mut calmsynth_protocol::Frames,
 ) -> Result<calmsynth_protocol::ToClient, String> {
     use std::io::Read;
@@ -520,7 +520,7 @@ mod tests {
     /// A controller played by the test: it answers the hello with one instance whose patch is
     /// the saw patch, and each request with a reply and that patch at the next revision.
     fn controller(path: PathBuf, refused: u64) -> std::thread::JoinHandle<Vec<FromClient>> {
-        let listener = uds_windows::UnixListener::bind(&path).unwrap();
+        let listener = calmsynth_protocol::socket::UnixListener::bind(&path).unwrap();
         std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
             let mut frames = calmsynth_protocol::Frames::new();

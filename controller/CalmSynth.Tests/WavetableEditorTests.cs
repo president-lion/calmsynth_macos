@@ -558,7 +558,7 @@ public sealed class WavetableEditorTests
     {
         var (ui, link) = Open();
         using var _ui = ui;
-        WavetableEditor.TestSecondPath = @"C:\Tables\vowels.wav";
+        WavetableEditor.TestSecondPath = TestPaths.Native(@"C:\Tables\vowels.wav");
         try
         {
             ui.Press("ctrl+f");
@@ -573,7 +573,7 @@ public sealed class WavetableEditorTests
             ui.Press("tab");
             ui.Press("enter");
             Assert.Equal(new EditTable(Table, new FormulaEdit(TableAbout.Wave, 1, 2, "wave2(x + 0.2 * w)",
-                With: new SecondTableFromFile(@"C:\Tables\vowels.wav"))), link.Sent[^1]);
+                With: new SecondTableFromFile(TestPaths.Native(@"C:\Tables\vowels.wav")))), link.Sent[^1]);
         }
         finally
         {

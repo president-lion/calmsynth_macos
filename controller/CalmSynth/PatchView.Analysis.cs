@@ -189,7 +189,7 @@ internal sealed partial class PatchView
         {
             if (Fitting.FindCommandLine(Settings.CommandLine) is not { } exe)
             {
-                App.Announce("calmsynth.exe is not found.");
+                App.Announce($"{Fitting.CommandLineName} is not found.");
                 return;
             }
             runner = new ProcessCommandLine(exe);

@@ -1413,15 +1413,22 @@ fn load_state(bytes: &[u8]) -> Result<(Option<SavedPatch>, Vec<f32>, Vec<SavedSl
     Ok((patch, macros, slots))
 }
 
+#[cfg(not(feature = "wrapped"))]
 clack_export_entry!(CalmSynthEntry);
+
+/// The entry under another name, for the macOS build (mac/CMakeLists.txt), whose own C entry
+/// (mac/entry.cpp) hands it on and adds what clap-wrapper asks to make the Audio Units.
+#[cfg(feature = "wrapped")]
+#[allow(non_upper_case_globals, unsafe_code)]
+#[unsafe(no_mangle)]
+pub static calmsynth_clap_entry: clack_plugin::entry::EntryDescriptor = clack_plugin::clack_entry!(CalmSynthEntry);
 
 /// Appends a line to CalmSynth's log, in the user's local application data. Never called on the
 /// audio thread.
 pub(crate) fn log(line: &str) {
-    let Some(base) = std::env::var_os("LOCALAPPDATA") else {
+    let Some(folder) = calmsynth_protocol::data_folder() else {
         return;
     };
-    let folder = std::path::Path::new(&base).join("CalmSynth");
     if std::fs::create_dir_all(&folder).is_err() {
         return;
     }

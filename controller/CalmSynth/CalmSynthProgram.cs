@@ -30,7 +30,8 @@ public static class CalmSynthProgram
 
     /// <summary>The registration as the shell loads it from an install:
     /// its first tick puts the plugin the install carries in the CLAP
-    /// folder (<see cref="PluginLink"/>). Ticked by the generation the
+    /// folder (<see cref="PluginLink"/>; on the Mac, its bundles in
+    /// Plug-Ins, <see cref="MacPlugins"/>). Ticked by the generation the
     /// shell registered, so a version that loaded and was refused never
     /// moves it; a new generation is a new assembly, with its own
     /// <c>_linked</c>, so an update or a rollback moves it on its first
@@ -43,7 +44,10 @@ public static class CalmSynthProgram
                     return;
                 _linked = true;
                 var install = Path.GetDirectoryName(typeof(CalmSynthProgram).Assembly.Location) ?? "";
-                if (PluginLink.Point(programsRoot, install, PluginLink.ClapFolder) is { } trouble)
+                var trouble = OperatingSystem.IsMacOS()
+                    ? MacPlugins.Put(programsRoot, install, MacPlugins.PlugInsFolder)
+                    : PluginLink.Point(programsRoot, install, PluginLink.ClapFolder);
+                if (trouble is not null)
                     shell.Announce(trouble);
             })]);
 
@@ -618,7 +622,8 @@ public sealed class CalmSynthSettings
     /// after the patch's name and a space.</summary>
     public string? AuthorTag { get; set; }
 
-    /// <summary>Where calmsynth.exe is, which runs a fit; beside the
+    /// <summary>Where the command line (calmsynth.exe; calmsynth on the
+    /// Mac) is, which runs a fit; beside the
     /// controller, then on the path, where unset
     /// (<see cref="Fitting.FindCommandLine"/>).</summary>
     public string? CommandLine { get; set; }
@@ -644,7 +649,7 @@ public sealed class CalmSynthSettings
 
     private static bool IsCargoBuild(string path)
     {
-        var folder = Path.GetDirectoryName(path.Replace('/', '\\'));
+        var folder = Path.GetDirectoryName(path.Replace('\\', '/'));
         var profile = Path.GetFileName(folder);
         return (string.Equals(profile, "release", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(profile, "debug", StringComparison.OrdinalIgnoreCase))
