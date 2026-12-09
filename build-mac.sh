@@ -47,9 +47,12 @@ cmake -S mac -B build/mac -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCALMSYNTH_STATIC="$static" -DCMAKE_OSX_ARCHITECTURES="$architectures"
 cmake --build build/mac
 
+# Each bundle signed ad hoc as a whole: the linker signs only the binary, and a host that checks
+# the signature, as Live's scanner does, refuses a bundle whose resources are not sealed.
 for kind in clap vst3 component; do
     rm -rf "build/CalmSynth.$kind"
     cp -R "build/mac/assets/CalmSynth.$kind" build/
+    codesign --force --deep --sign - "build/CalmSynth.$kind"
 done
 echo "Built build/CalmSynth.clap, build/CalmSynth.vst3, build/CalmSynth.component and target/release/calmsynth."
 
